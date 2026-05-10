@@ -1,4 +1,4 @@
-from PyQt6.QtWidgets import QMainWindow, QApplication, QListWidgetItem, QListWidget, QFrame, QHBoxLayout, QVBoxLayout, QLabel
+from PyQt6.QtWidgets import QMainWindow, QApplication, QListWidgetItem, QListWidget, QFrame, QHBoxLayout, QVBoxLayout, QLabel, QMessageBox
 from PyQt6.QtCore import Qt
 from PyQt6.uic import loadUi
 import sys
@@ -13,13 +13,19 @@ class MainApp(QMainWindow):
         self.btn_home.clicked.connect(self.to_home)
         self.btn_history.clicked.connect(self.to_history)
         self.btn_infor.clicked.connect(self.to_infor)
-
-        money = 354869684
-        self.label_soDu.setText(f"{money:,.0f} VNĐ")
-
+        self.btn_nap.clicked.connect(self.gotoNapTien)
         
+        self.showAccount()
         self.load_transaction()
 
+    def showAccount(self):
+        account = self.loadAccount()
+        self.label_soDu.setText(f"{account[0]['balance']:,.0f} VNĐ")
+
+    def loadAccount(self):
+        with open("data/account.json", 'r', encoding='utf-8') as file:
+            data = json.load(file)
+            return data
 
     def load_transaction(self):
         data = []
@@ -43,8 +49,6 @@ class MainApp(QMainWindow):
             layout.addWidget(item_widget)
 
         layout.addStretch()
-
-
 
     def create_transaction_item(self, name, time, amount):
         frame = QFrame()
@@ -93,6 +97,57 @@ class MainApp(QMainWindow):
 
     # def to_settings(self):
     #     self.stackedWidget.setCurrentIndex(3)
+
+    def gotoNapTien(self):
+        self.app2 = NapTien()
+        self.app2.show()
+        self.close()
+
+    # def gotoRutTien(self):
+    #     self.app3 = RutTien()
+    #     self.app3.show()
+    #     self.close()
+
+
+class NapTien(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        loadUi("ui/naptien.ui", self)
+
+        self.btn_back.clicked.connect(self.back)
+        self.btn_save.clicked.connect(self.napTien)
+
+        self.showAccount()
+
+    def showAccount(self):
+        account = self.loadAccount()
+        self.label_money.setText(f"{account[0]['balance']:,.0f} VNĐ")
+
+    def loadAccount(self):
+        with open("data/account.json", 'r', encoding='utf-8') as file:
+            data = json.load(file)
+        return data
+            
+
+    def napTien(self):
+        amount = self.line_napTien.text()
+        if not amount:
+            return
+
+        account = self.loadAccount()
+        account[0]['balance'] += amount
+
+        with open("data/account.json", 'w', encoding='utf-8') as file:
+            json.dump(account, file, ensure_ascii=False, indent=4)
+
+        self.showAccount()
+
+        self.back()
+
+    def back(self):
+        self.app2 = MainApp()
+        self.app2.show()
+        self.close()
 
 app = QApplication(sys.argv)
 window = MainApp()
